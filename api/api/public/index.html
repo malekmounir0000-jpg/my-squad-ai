@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1f3a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<title>تشكيلتي الذكية</title>
+<style>
+:root{--bg:#0b1f3a;--bg2:#10294b;--card:#143259;--tx:#eef3fb;--mut:#9db2cf;--ac:#ffb703;--ok:#2ec4b6;--mid:#ffb703;--bad:#ff5d73;--bd:#21457a}
+@media(prefers-color-scheme:light){:root{--bg:#eef3fb;--bg2:#e1eaf7;--card:#fff;--tx:#0b1f3a;--mut:#58708f;--ac:#d98e00;--ok:#119e92;--mid:#d98e00;--bad:#d8344b;--bd:#cfdcee}}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,var(--bg2),var(--bg) 260px);color:var(--tx);font-family:system-ui,Tahoma,sans-serif;line-height:1.6;padding:18px;min-height:100vh}
+main{max-width:760px;margin:auto}
+.logo{display:flex;align-items:center;gap:10px;margin-bottom:14px}.logo b{font-size:22px}
+.mark{width:36px;height:36px;border-radius:11px;background:var(--ac);color:#0b1f3a;display:grid;place-items:center;font-weight:900}
+.mut{color:var(--mut);font-size:13px}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:16px;margin-bottom:16px}
+.srch{display:flex;gap:8px;flex-wrap:wrap}
+input{flex:1;min-width:140px;padding:12px 14px;border:1px solid var(--bd);border-radius:14px;background:var(--bg);color:var(--tx);font:inherit}
+button{border:0;border-radius:14px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;background:var(--ac);color:#0b1f3a}
+.hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.ring{--v:0;--c:var(--ok);width:130px;height:130px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--v)*1%),var(--bd) 0);display:grid;place-items:center;flex:none}
+.ring div{width:98px;height:98px;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center;font-size:32px;font-weight:800;line-height:1}
+.ring small{display:block;font-size:11px;color:var(--mut);font-weight:400}
+.sec{font-weight:700;margin:2px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.pc{background:var(--bg);border:1px solid var(--bd);border-radius:16px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pc small{color:var(--mut);display:block}
+.sc{min-width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-weight:800;color:#0b1f3a}
+.sw{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--bd)}
+.sw .o{color:var(--bad);font-weight:700}.sw .i{color:var(--ok);font-weight:700}
+#ai{white-space:pre-wrap;margin-top:10px}
+</style></head><body><main>
+<div class="logo"><div class="mark">11</div><div><b>تشكيلتي الذكية</b><div class="mut">تحليل فريقك في الفانتازي بالأرقام</div></div></div>
+<div class="box"><div class="srch"><input id="tid" inputmode="numeric" placeholder="اكتب كود فريقك"><button id="go">حلّل فريقي</button></div>
+<p id="msg" class="mut" style="margin:8px 0 0">الكود موجود في رابط صفحة Points بموقع الفانتازي بعد كلمة entry.</p></div>
+<div id="out" hidden>
+ <div class="box hero"><div class="ring" id="ring"><div><span id="tot"></span></div></div>
+  <div style="flex:1;min-width:180px"><div class="mut" id="tname"></div><div class="sec" id="cap" style="margin-top:6px"></div><div class="mut" id="verdict"></div></div></div>
+ <div class="box"><div class="sec">التشكيلة الأساسية</div><div class="grid" id="st"></div>
+  <div class="sec" style="margin-top:16px">الدكة</div><div class="grid" id="bn"></div></div>
+ <div class="box"><div class="sec">تبديلات مقترحة</div><div id="sg"></div>
+  <p class="mut">الأسعار المعروضة هي أسعار السوق الحالية، وسعر البيع الفعلي قد يختلف.</p>
+  <button id="ask">شرح بالذكاء الاصطناعي</button><div id="ai"></div></div>
+</div>
+<p class="mut" style="text-align:center">تطبيق مستقل وغير تابع لأي دوري أو نادٍ أو جهة رسمية. التقييمات تقديرية وليست نصيحة مضمونة.</p>
+<script>
+const $=i=>document.getElementById(i),POS={1:"حارس",2:"مدافع",3:"وسط",4:"مهاجم"};
+const api=p=>fetch("/api/fpl?path="+encodeURIComponent(p)).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+const col=v=>v>=65?"var(--ok)":v>=40?"var(--mid)":"var(--bad)";
+const chip=v=>`<span class="sc" style="background:${col(v)};min-width:34px;height:26px;border-radius:9px;font-size:13px">${v}</span>`;
+let summary="";
+async function load(){
+  const id=$("tid").value.trim();
+  if(!/^\d+$/.test(id))return $("msg").textContent="اكتب كود فريق صحيح (أرقام فقط).";
+  $("msg").textContent="جاري التحميل…";$("out").hidden=true;
+  try{
+    const [bs,fx,en]=await Promise.all([api("bootstrap-static/"),api("fixtures/?future=1"),api(`entry/${id}/`)]);
+    const ev=bs.events.find(e=>e.is_current)||bs.events.find(e=>e.is_next);
+    const gw=en.current_event||ev.id;
+    const pk=await api(`entry/${id}/event/${gw}/picks/`);
+    const nx=(bs.events.find(e=>e.is_next)||ev).id,fd={};
+    fx.forEach(f=>{if(f.event==null||f.event<nx||f.event>=nx+3)return;(fd[f.team_h]??=[]).push(f.team_h_difficulty);(fd[f.team_a]??=[]).push(f.team_a_difficulty)});
+    const fdr=t=>{const a=fd[t]||[];return a.length?a.reduce((x,y)=>x+y)/a.length:5};
+    const gp=bs.events.filter(e=>e.finished).length||1;
+    const tm=Object.fromEntries(bs.teams.map(t=>[t.id,t.short_name]));
+    const sc=p=>{const f=Math.min(parseFloat(p.form)||0,10)/10*45,x=(5-fdr(p.team))/4*25,r=Math.min(p.minutes/(gp*90),1)*30;
+      const av=(p.chance_of_playing_next_round??100)/100,s=["i","s","u","n"].includes(p.status)?0:1;return Math.round((f+x+r)*av*s)};
+    const byId=Object.fromEntries(bs.elements.map(p=>[p.id,p]));
+    const squad=pk.picks.map(k=>({k,p:byId[k.element]})).map(o=>({...o,s:sc(o.p)}));
+    let sum=0,w=0;squad.forEach((o,i)=>{const wt=i<11?1:.5;sum+=o.s*wt;w+=wt});
+    const tot=Math.round(sum/w),r=$("ring");
+    r.style.setProperty("--v",tot);r.style.setProperty("--c",col(tot));$("tot").innerHTML=`${tot}<small>من 100</small>`;
+    $("tname").textContent=`${en.name} — ${en.player_first_name} ${en.player_last_name} · جولة ${gw}`;
+    $("verdict").textContent=tot>=75?"فريق قوي جدًا":tot>=55?"فريق جيد وفيه مجال للتحسين":tot>=40?"فريق متوسط ويحتاج تبديلات":"فريق ضعيف، فكّر في تغييرات كبيرة";
+    const top=squad.slice(0,11).sort((a,b)=>b.s-a.s);
+    $("cap").textContent=`قائد مقترح: ${top[0].p.web_name} · نائبه: ${top[1].p.web_name}`;
+    const card=o=>`<div class="pc"><div><b>${o.p.web_name}${o.k.is_captain?" ©":""}</b><small>${POS[o.p.element_type]} · ${tm[o.p.team]} · ${(o.p.now_cost/10).toFixed(1)}م</small><small>فورمة ${o.p.form} · صعوبة ${fdr(o.p.team).toFixed(1)}</small></div><span class="sc" style="background:${col(o.s)}">${o.s}</span></div>`;
+    $("st").innerHTML=squad.slice(0,11).map(card).join("");$("bn").innerHTML=squad.slice(11).map(card).join("");
+    const bank=pk.entry_history.bank/10,own=new Set(squad.map(o=>o.p.id));
+    let sg="";summary=`التقييم ${tot}/100. الميزانية ${bank}م.\n`;
+    [...squad].sort((a,b)=>a.s-b.s).slice(0,3).forEach(o=>{
+      const lim=o.p.now_cost/10+bank;
+      const c=bs.elements.filter(p=>p.element_type==o.p.element_type&&!own.has(p.id)&&p.now_cost/10<=lim).map(p=>({p,s:sc(p)})).sort((a,b)=>b.s-a.s).slice(0,2);
+      sg+=`<div class="sw"><span class="o">${o.p.web_name}</span>${chip(o.s)}<span>←</span>${c.map(x=>`<span class="i">${x.p.web_name}</span><span class="mut">${tm[x.p.team]} ${(x.p.now_cost/10).toFixed(1)}م</span>${chip(x.s)}`).join('<span class="mut">أو</span>')}</div>`;
+      summary+=`ضعيف: ${o.p.web_name} (${o.s}) | بدائل: ${c.map(x=>x.p.web_name+" "+x.s).join("، ")}\n`;
+    });
+    summary+="قائد: "+top[0].p.web_name;$("sg").innerHTML=sg;
+    $("out").hidden=false;$("msg").textContent="";
+  }catch(e){$("msg").textContent="مقدرتش أحمّل الفريق. اتأكد من الكود وجرب تاني.";}
+}
+$("go").onclick=load;$("tid").onkeydown=e=>{if(e.key==="Enter")load()};
+$("ask").onclick=async()=>{
+  $("ai").textContent="بيفكر…";
+  try{const r=await fetch("/api/advice",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({summary})});
+    if(r.status===501)return $("ai").textContent="ميزة الذكاء الاصطناعي غير مفعّلة.";
+    if(!r.ok)throw 0;$("ai").textContent=(await r.json()).text}catch(e){$("ai").textContent="حصلت مشكلة، جرب تاني."}
+};
+if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+</script></main></body></html>
